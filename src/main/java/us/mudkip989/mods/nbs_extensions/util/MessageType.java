@@ -1,15 +1,15 @@
 package us.mudkip989.mods.nbs_extensions.util;
 
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
 
 public enum MessageType {
-    SUCCESS(Formatting.GREEN),
-    INFO(Formatting.AQUA),
-    ERROR(Formatting.RED);
+    SUCCESS(ChatFormatting.GREEN),
+    INFO(ChatFormatting.AQUA),
+    ERROR(ChatFormatting.RED);
 
-    public final Formatting formatting;
+    public final ChatFormatting formatting;
 
-    MessageType(Formatting formatting) {
+    MessageType(ChatFormatting formatting) {
         this.formatting = formatting;
     }
 }

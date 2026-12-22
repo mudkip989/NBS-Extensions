@@ -1,9 +1,5 @@
 package us.mudkip989.mods.nbs_extensions.nbs;
 
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.text.Text;
 import us.mudkip989.mods.nbs_extensions.nbs.exception.OutdatedNBSException;
 import us.mudkip989.mods.nbs_extensions.util.ItemUtil;
 import us.mudkip989.mods.nbs_extensions.util.MessageType;
@@ -12,6 +8,10 @@ import us.mudkip989.mods.nbs_extensions.util.TemplateUtil;
 
 import java.io.File;
 import java.io.IOException;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class NBSLoad {
 
@@ -36,7 +36,7 @@ public class NBSLoad {
                     name = d.fileName();
                 }
             }
-            stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("§5SONG§7 -§f " + name));
+            stack.set(DataComponents.CUSTOM_NAME, Component.literal("§5SONG§7 -§f " + name));
 
             MessageUtil.send("NBS Loaded!", MessageType.SUCCESS);
             ItemUtil.giveCreativeItem(stack, true);

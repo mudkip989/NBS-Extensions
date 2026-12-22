@@ -1,15 +1,16 @@
 package us.mudkip989.mods.nbs_extensions.gui;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ConfirmScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.CheckboxWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.widget.TextWidget;
+import com.mojang.blaze3d.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Checkbox;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.*;
-import net.minecraft.client.toast.SystemToast;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import us.mudkip989.mods.nbs_extensions.NBSExtensions;
@@ -28,16 +29,16 @@ import static us.mudkip989.mods.nbs_extensions.nbs.NBSLoad.loadNbs;
 
 public class NBSScreen extends Screen {
 
-    public TextFieldWidget searchBox;
+    public EditBox searchBox;
     public SongListWidget songList;
-    public CheckboxWidget customFormat;
+    public Checkbox customFormat;
 
     private Stream<Path> files;
     private String search = "";
     private boolean custom;
 
     public NBSScreen() {
-        super(Text.literal("NBS Songs"));
+        super(Component.literal("NBS Songs"));
     }
 
     @Override
@@ -51,19 +52,19 @@ public class NBSScreen extends Screen {
         }
 
 
-        songList = new SongListWidget(this.client, this.width, this.height - 80, 40, this.width - 160, 20);
-        customFormat = CheckboxWidget.builder(Text.literal("Use Custom Format"), NBSExtensions.MC.textRenderer).pos(this.width/2 + 5, this.height - 28).callback(new CheckboxWidget.Callback() {
+        songList = new SongListWidget(this.minecraft, this.width, this.height - 80, 40, this.width - 160, 20);
+        customFormat = Checkbox.builder(Component.literal("Use Custom Format"), NBSExtensions.MC.font).pos(this.width/2 + 5, this.height - 28).onValueChange(new Checkbox.OnValueChange() {
             @Override
-            public void onValueChange(CheckboxWidget checkbox, boolean checked) {
+            public void onValueChange(Checkbox checkbox, boolean checked) {
                 custom = checked;
             }
         }).build();
-        searchBox = new TextFieldWidget(NBSExtensions.MC.textRenderer, width / 2 - 100, 10, 200, 20, Text.literal("Search")) {
+        searchBox = new EditBox(NBSExtensions.MC.font, width / 2 - 100, 10, 200, 20, Component.literal("Search")) {
 
             @Override
-            public boolean charTyped(CharInput input) {
+            public boolean charTyped(CharacterEvent input) {
                 boolean test = super.charTyped(input);
-                search = this.getText() == null ? "" : this.getText();
+                search = this.getValue() == null ? "" : this.getValue();
                 refresh();
                 return test;
             }
@@ -71,51 +72,51 @@ public class NBSScreen extends Screen {
 
 
             @Override
-            public boolean keyPressed(KeyInput input) {
+            public boolean keyPressed(KeyEvent input) {
                 boolean test = super.keyPressed(input);
-                search = this.getText() == null ? "" : this.getText();
+                search = this.getValue() == null ? "" : this.getValue();
                 refresh();
                 return test;
             }
         };
         files.filter(p -> p.toFile().getName().endsWith(".nbs")).forEach(p -> {
             songList.add(
-                    new TextWidget(0, 20, Text.of(p.toFile().getName()), NBSExtensions.MC.textRenderer),
-                    ButtonWidget.builder(Text.literal("Import"), button -> {
+                    new StringWidget(0, 20, Component.nullToEmpty(p.toFile().getName()), NBSExtensions.MC.font),
+                    Button.builder(Component.literal("Import"), button -> {
                                 if (NBSExtensions.MC.player != null && NBSExtensions.MC.player.isCreative()) {
                                     loadNbs(p.toFile(), custom);
                                 }
                             }
-                    ).dimensions(20, 20, 40, 20).build()
+                    ).bounds(20, 20, 40, 20).build()
             );
         });
 
 
-        addDrawableChild(songList);
-        addDrawableChild(searchBox);
-        addDrawableChild(customFormat);
-        addDrawableChild(ButtonWidget.builder(Text.literal("Open NBS Folder"), button -> Util.getOperatingSystem().open(ExternalFile.NBS_FILES.getPath())).dimensions(width / 2 - 100 - 5, this.height - 29, 100, 20).build());
+        addRenderableWidget(songList);
+        addRenderableWidget(searchBox);
+        addRenderableWidget(customFormat);
+        addRenderableWidget(Button.builder(Component.literal("Open NBS Folder"), button -> Blaze3D.openPath(ExternalFile.NBS_FILES.getPath())).bounds(width / 2 - 100 - 5, this.height - 29, 100, 20).build());
     }
 
     private void refresh() {
-        remove(songList);
+        removeWidget(songList);
         try {
             //files = Files.list(ExternalFile.NBS_FILES.getPath());
             files = Files.walk(ExternalFile.NBS_FILES.getPath(), 5);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        songList = new SongListWidget(this.client, this.width, this.height - 80, 40, this.width - 160, 20);
+        songList = new SongListWidget(this.minecraft, this.width, this.height - 80, 40, this.width - 160, 20);
         files.filter(p -> p.toFile().getName().endsWith(".nbs") && p.toFile().getName().toLowerCase().contains(search.toLowerCase())).forEach(p -> {
-            songList.add(new TextWidget(0, 20, Text.of(p.toFile().getName()), NBSExtensions.MC.textRenderer), ButtonWidget.builder(Text.literal("Import"), button -> {
+            songList.add(new StringWidget(0, 20, Component.nullToEmpty(p.toFile().getName()), NBSExtensions.MC.font), Button.builder(Component.literal("Import"), button -> {
                 if (NBSExtensions.MC.player != null && NBSExtensions.MC.player.isCreative()) {
                     loadNbs(p.toFile(), custom);
                 }
 
-            }).dimensions(20, 20, 40, 20).build());
+            }).bounds(20, 20, 40, 20).build());
 
         });
-        addDrawableChild(songList);
+        addRenderableWidget(songList);
     }
 
     private Stream<Path> RecursiveFileList(){
@@ -127,13 +128,13 @@ public class NBSScreen extends Screen {
         return paths.stream().map(Path::getFileName).map(Path::toString);
     }
 
-    protected static void copySongs(MinecraftClient client, List<Path> srcPaths, Path destPath) {
+    protected static void copySongs(Minecraft client, List<Path> srcPaths, Path destPath) {
         MutableBoolean mutableBoolean = new MutableBoolean();
         srcPaths.forEach((src) -> {
             try (Stream<Path> stream = Files.walk(src)) {
                 stream.forEach((toCopy) -> {
                     try {
-                        Util.relativeCopy(src.getParent(), destPath, toCopy);
+                        Util.copyBetweenDirs(src.getParent(), destPath, toCopy);
                     } catch (IOException iOException) {
                         NBSExtensions.LOGGER.warn("Failed to copy nbs file from {} to {}", toCopy, destPath, iOException);
                         mutableBoolean.setTrue();
@@ -145,7 +146,7 @@ public class NBSScreen extends Screen {
             }
         });
         if (mutableBoolean.isTrue()) {
-            SystemToast.add(client.getToastManager(), SystemToast.Type.PACK_COPY_FAILURE, Text.literal("Failed to copy songs"), Text.literal(destPath.toString()));
+            SystemToast.add(client.gui.toastManager(), SystemToast.SystemToastId.PACK_COPY_FAILURE, Component.literal("Failed to copy songs"), Component.literal(destPath.toString()));
         }
 
     }
@@ -153,10 +154,10 @@ public class NBSScreen extends Screen {
 
 
     @Override
-    public void onFilesDropped(List<Path> paths) {
-        if (this.client == null) return;
+    public void onFilesDrop(List<Path> paths) {
+        if (this.minecraft == null) return;
         String string = streamFileNames(paths).collect(Collectors.joining(", "));
-        this.client.setScreen(new ConfirmScreen((confirmed) -> {
+        this.minecraft.setScreenAndShow(new ConfirmScreen((confirmed) -> {
             if (confirmed) {
                 ArrayList<Path> nbsFiles = new ArrayList<>();
                 for (Path path : paths) {
@@ -166,13 +167,13 @@ public class NBSScreen extends Screen {
                 }
 
                 if (!nbsFiles.isEmpty()) {
-                    copySongs(this.client, nbsFiles, ExternalFile.NBS_FILES.getPath());
+                    copySongs(this.minecraft, nbsFiles, ExternalFile.NBS_FILES.getPath());
                     this.refresh();
                 }
             }
 
-            this.client.setScreen(this);
-        }, Text.literal("Do you want to add the following song(s)?"), Text.literal(string)));
+            this.minecraft.setScreenAndShow(this);
+        }, Component.literal("Do you want to add the following song(s)?"), Component.literal(string)));
     }
 }
 

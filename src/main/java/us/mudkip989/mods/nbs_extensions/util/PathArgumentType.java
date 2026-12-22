@@ -8,13 +8,12 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import net.minecraft.command.CommandSource;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class PathArgumentType implements ArgumentType<Path> {
     public final SimpleCommandExceptionType UNKNOWN_FILE_EXCEPTION = new SimpleCommandExceptionType(new LiteralMessage("Unable to find specified file"));
@@ -49,7 +48,7 @@ public class PathArgumentType implements ArgumentType<Path> {
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         try (Stream<Path> pathStream = Files.list(root)) {
-            return CommandSource.suggestMatching(
+            return SharedSuggestionProvider.suggest(
                     pathStream
                             .map(root::relativize)
                             .map(Path::toString)

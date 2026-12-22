@@ -1,24 +1,24 @@
 package us.mudkip989.mods.nbs_extensions.util;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.*;
-import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.NonNullList;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import us.mudkip989.mods.nbs_extensions.NBSExtensions;
 
 public class ItemUtil {
     public static void giveCreativeItem(ItemStack item, boolean preferHand) {
-        MinecraftClient mc = NBSExtensions.MC;
-        if (mc.player == null || mc.interactionManager == null) return;
-        DefaultedList<ItemStack> inv = mc.player.getInventory().getMainStacks();
+        Minecraft mc = NBSExtensions.MC;
+        if (mc.player == null || mc.gameMode == null) return;
+        NonNullList<ItemStack> inv = mc.player.getInventory().getNonEquipmentItems();
 
 
         if (preferHand) {
-            if (mc.player.getMainHandStack().isEmpty()) {
+            if (mc.player.getMainHandItem().isEmpty()) {
 //                mc.interactionManager.clickCreativeStack(item, mc.player.getInventory().getSelectedSlot());
-                mc.player.getInventory().setStack(mc.player.getInventory().getSelectedSlot(), item);
-                mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
+                mc.player.getInventory().setItem(mc.player.getInventory().getSelectedSlot(), item);
+                mc.getConnection().send(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
                 return;
             }
         }
@@ -28,7 +28,7 @@ public class ItemUtil {
             ItemStack compareItem = i.copy();
             compareItem.setCount(item.getCount());
             if (item == compareItem) {
-                while (i.getCount() < i.getMaxCount() && item.getCount() > 0) {
+                while (i.getCount() < i.getMaxStackSize() && item.getCount() > 0) {
                     i.setCount(i.getCount() + 1);
                     item.setCount(item.getCount() - 1);
                 }
@@ -36,8 +36,8 @@ public class ItemUtil {
                 if (i.getItem() == Items.AIR) {
                     if (index < 9) {
 //                        mc.interactionManager.clickCreativeStack(item, index);
-                        mc.player.getInventory().setStack(index, item);
-                        mc.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(index));
+                        mc.player.getInventory().setItem(index, item);
+                        mc.getConnection().send(new ServerboundSetCarriedItemPacket(index));
                     }
                     inv.set(index, item);
 
